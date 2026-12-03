@@ -1,8 +1,8 @@
 name: Deploy staging
-# Every push to main goes to staging (Neon "staging" branch + Cloudflare staging Worker/Pages).
+# Manual for now: run it from GitHub > Actions > Deploy staging > Run workflow.
+# To deploy on every push again (after adding CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
+# to the repository secrets), add back:  push: { branches: [main] }
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency: { group: staging, cancel-in-progress: true }
