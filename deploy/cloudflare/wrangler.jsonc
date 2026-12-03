@@ -1,0 +1,60 @@
+// Cloudflare Worker + Container that runs the Spring Boot API.
+// Deploy:  npx wrangler deploy --env staging   |   npx wrangler deploy --env production
+// Requires Docker running locally (wrangler builds the image from ../../backend/Dockerfile).
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "hellobizusa-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+
+  "containers": [
+    {
+      "class_name": "HelloBizApi",
+      "image": "../../backend/Dockerfile",
+      "instance_type": "standard-1",     // 1/2 vCPU, 4 GiB: comfortable for the JVM
+      "max_instances": 2
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "API", "class_name": "HelloBizApi" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["HelloBizApi"] }],
+
+  // Non-secret settings. Secrets (DATABASE_*, OPENAI_API_KEY, JWT_SECRET, SMTP_*, R2_*, ADMIN_*)
+  // are set with:  npx wrangler secret put NAME --env <staging|production>
+  "env": {
+    "staging": {
+      "name": "hellobizusa-api-staging",
+      "routes": [{ "pattern": "api-staging.hellobizusa.com", "custom_domain": true }],
+      "containers": [{ "class_name": "HelloBizApi", "image": "../../backend/Dockerfile", "instance_type": "standard-1", "max_instances": 1 }],
+      "durable_objects": { "bindings": [{ "name": "API", "class_name": "HelloBizApi" }] },
+      "vars": {
+        "SPRING_PROFILES_ACTIVE": "staging",
+        "PUBLIC_URL": "https://staging.hellobizusa.com",
+        "CORS_ORIGINS": "https://staging.hellobizusa.com,https://staging.hellobizusa.pages.dev",
+        "STORAGE_TYPE": "r2",
+        "R2_BUCKET": "hellobizusa-media-staging",
+        "MEDIA_PUBLIC_URL": "https://media-staging.hellobizusa.com",
+        "ADMIN_ALERT_EMAILS": "support@cofnets.com",
+        "SLEEP_AFTER": "15m"
+      }
+    },
+    "production": {
+      "name": "hellobizusa-api",
+      "routes": [{ "pattern": "api.hellobizusa.com", "custom_domain": true }],
+      "containers": [{ "class_name": "HelloBizApi", "image": "../../backend/Dockerfile", "instance_type": "standard-1", "max_instances": 2 }],
+      "durable_objects": { "bindings": [{ "name": "API", "class_name": "HelloBizApi" }] },
+      "vars": {
+        "SPRING_PROFILES_ACTIVE": "prod",
+        "PUBLIC_URL": "https://hellobizusa.com",
+        "CORS_ORIGINS": "https://hellobizusa.com,https://www.hellobizusa.com",
+        "STORAGE_TYPE": "r2",
+        "R2_BUCKET": "hellobizusa-media",
+        "MEDIA_PUBLIC_URL": "https://media.hellobizusa.com",
+        "ADMIN_ALERT_EMAILS": "support@cofnets.com",
+        "SLEEP_AFTER": "2h"
+      }
+    }
+  }
+}

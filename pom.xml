@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Root "aggregator" so IntelliJ (and VS Code) recognise the project as Maven/Java as soon as you
+  open the hellobizusa-app folder. The real build is backend/pom.xml; the React app is in frontend/
+  and is built with npm. You can also run Maven from here: mvn -f backend/pom.xml verify, or mvn verify.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.hellobizusa</groupId>
+  <artifactId>hellobizusa-app</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+  <name>HelloBizUSA (root)</name>
+  <modules>
+    <module>backend</module>
+  </modules>
+</project>

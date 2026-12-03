@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <defs><clipPath id="c"><circle cx="48" cy="48" r="48"/></clipPath></defs>
+  <g clip-path="url(#c)">
+    <rect width="96" height="96" fill="#DCEFEA"/>
+    <circle cx="80" cy="16" r="20" fill="#F4D27A" opacity=".55"/>
+    <!-- hair back -->
+    <path d="M22 50c-4-20 8-36 26-36s30 14 27 34c-1 9 2 16 5 22H17c3-6 6-12 5-20z" fill="#2B1D16"/>
+    <!-- shoulders / blazer -->
+    <path d="M14 96c2-17 14-26 34-26s32 9 34 26z" fill="#1F6F6F"/>
+    <path d="M38 71l10 13 10-13" fill="#FFFFFF"/>
+    <path d="M34 72l14 24 14-24-4-2-10 14-10-14z" fill="#185858"/>
+    <!-- neck -->
+    <path d="M41 58h14v14c-4 3-10 3-14 0z" fill="#8B5A3C"/>
+    <!-- face -->
+    <ellipse cx="48" cy="45" rx="16" ry="19" fill="#9C6644"/>
+    <!-- hair front -->
+    <path d="M31 42c1-13 9-20 18-20 10 0 17 7 17 17-6-1-12-5-15-10-4 7-11 12-20 13z" fill="#2B1D16"/>
+    <circle cx="66" cy="27" r="7" fill="#2B1D16"/>
+    <!-- eyes, smile -->
+    <circle cx="42" cy="46" r="1.9" fill="#1E140F"/><circle cx="55" cy="46" r="1.9" fill="#1E140F"/>
+    <path d="M42.5 54c3.5 3.2 8.5 3.2 12 0" stroke="#5A2E1E" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <!-- glasses -->
+    <g fill="none" stroke="#1E2A3A" stroke-width="1.6"><circle cx="42" cy="46" r="5.2"/><circle cx="55" cy="46" r="5.2"/><path d="M47.2 46h2.6M36.8 45l-4-1M60.2 45l4-1"/></g>
+    <!-- earring -->
+    <circle cx="32.5" cy="52" r="1.8" fill="#C9A227"/>
+  </g>
+</svg>

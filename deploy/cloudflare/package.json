@@ -1,0 +1,18 @@
+{
+  "name": "hellobizusa-api-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy:staging": "wrangler deploy --env staging",
+    "deploy:production": "wrangler deploy --env production",
+    "tail:production": "wrangler tail --env production"
+  },
+  "dependencies": {
+    "@cloudflare/containers": "<1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5",
+    "typescript": "^5",
+    "wrangler": "^4"
+  }
+}

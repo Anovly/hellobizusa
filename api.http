@@ -1,0 +1,26 @@
+### HelloBizUSA API quick checks (VS Code "REST Client" extension: click "Send Request")
+@base = http://localhost:8080
+
+### Registered businesses count (business observability)
+GET {{base}}/api/stats
+
+### Directory search
+GET {{base}}/api/businesses?state=AZ&city=Phoenix&dir=minority&minority=Habesha-owned
+
+### Spring AI: ask the AI guide (RAG + chat memory + structured output)
+POST {{base}}/api/chat
+Content-Type: application/json
+
+{ "conversationId": "test-conversation-0001", "message": "Ethiopian food in Phoenix?", "state": "AZ", "city": "Phoenix" }
+
+### Spring AI: the guide remembers the conversation
+GET {{base}}/api/chat/test-conversation-0001/history
+
+### Spring AI: business analyst agent (structured requirements)
+POST {{base}}/api/website-intake/chat
+Content-Type: application/json
+
+{ "sessionId": "test-intake-session-0001", "message": "Hi, I own a hair salon in Mesa and need a new website" }
+
+### Metrics (management port)
+GET http://localhost:8081/actuator/prometheus

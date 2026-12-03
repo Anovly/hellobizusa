@@ -1,0 +1,23 @@
+.env
+*.env.local
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/settings.json
+backend/target/
+backend/uploads/
+frontend/node_modules/
+frontend/dist/
+deploy/cloudflare/node_modules/
+deploy/cloudflare/.wrangler/
+.DS_Store
+
+# local copies of staging/production settings (contain passwords)
+staging.env
+production.env
+*.env.local-backup
+.env.local-backup
+Note.txt

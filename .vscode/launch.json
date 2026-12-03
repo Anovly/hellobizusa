@@ -1,0 +1,31 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Backend: HelloBizApplication",
+      "request": "launch",
+      "mainClass": "com.hellobizusa.HelloBizApplication",
+      "projectName": "hellobizusa-backend",
+      "cwd": "${workspaceFolder}/backend",
+      "envFile": "${workspaceFolder}/.env"
+    },
+    {
+      "type": "node-terminal",
+      "name": "Frontend: npm run dev",
+      "request": "launch",
+      "command": "npm run dev",
+      "cwd": "${workspaceFolder}/frontend"
+    },
+    {
+      "type": "chrome",
+      "name": "Debug React in Chrome",
+      "request": "launch",
+      "url": "http://localhost:5173",
+      "webRoot": "${workspaceFolder}/frontend/src"
+    }
+  ],
+  "compounds": [
+    { "name": "Full stack (backend + frontend)", "configurations": ["Backend: HelloBizApplication", "Frontend: npm run dev"] }
+  ]
+}

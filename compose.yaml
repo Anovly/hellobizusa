@@ -1,0 +1,26 @@
+# Local development services. Started automatically by Spring Boot (spring-boot-docker-compose)
+# when you run the backend from IntelliJ, or manually: docker compose up -d
+services:
+  postgres:
+    image: pgvector/pgvector:pg16          # Postgres 16 + pgvector (same extension Neon provides)
+    environment:
+      POSTGRES_DB: hellobiz
+      POSTGRES_USER: hellobiz
+      POSTGRES_PASSWORD: hellobiz
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    labels:
+      org.springframework.boot.service-connection: postgres
+
+  mailpit:                                 # catches outgoing email locally: http://localhost:8025
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    labels:
+      org.springframework.boot.ignore: true
+
+volumes:
+  pgdata:

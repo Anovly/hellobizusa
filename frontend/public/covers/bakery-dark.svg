@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300" width="800" height="300">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2C4C43"/><stop offset="1" stop-color="#17312B"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F1D78A"/><stop offset=".5" stop-color="#C9A045"/><stop offset="1" stop-color="#E9C977"/></linearGradient>
+<clipPath id="r"><rect x="14" y="14" width="772" height="272" rx="34"/></clipPath>
+</defs>
+<rect x="14" y="14" width="772" height="272" rx="34" fill="url(#bg)"/>
+<g clip-path="url(#r)"><path d="M14 130C60 70 120 34 210 14" fill="none" stroke="url(#gold)" stroke-width="7"/><path d="M500 300C620 274 720 226 786 176" fill="none" stroke="url(#gold)" stroke-width="7"/><path d="M40 300C80 240 100 170 110 100" fill="none" stroke="#C9A045" stroke-width="3"/><g transform="translate(55 270) rotate(-130) scale(1.25)"><path d="M0 0C18-20 56-22 82 0C56 22 18 20 0 0Z" fill="#5F8F52"/><path d="M6 0H74" stroke="#C9A045" stroke-width="1.8" fill="none" opacity=".7"/></g><g transform="translate(70 230) rotate(-70) scale(1.1)"><path d="M0 0C18-20 56-22 82 0C56 22 18 20 0 0Z" fill="#3B654B"/><path d="M6 0H74" stroke="#C9A045" stroke-width="1.8" fill="none" opacity=".7"/></g><g transform="translate(83 190) rotate(-145) scale(1.05)"><path d="M0 0C18-20 56-22 82 0C56 22 18 20 0 0Z" fill="#5F8F52"/><path d="M6 0H74" stroke="#C9A045" stroke-width="1.8" fill="none" opacity=".7"/></g><g transform="translate(94 156) rotate(-80) scale(0.95)"><path d="M0 0C18-20 56-22 82 0C56 22 18 20 0 0Z" fill="#3B654B"/><path d="M6 0H74" stroke="#C9A045" stroke-width="1.8" fill="none" opacity=".7"/></g><g transform="translate(104 120) rotate(-160) scale(0.85)"><path d="M0 0C18-20 56-22 82 0C56 22 18 20 0 0Z" fill="#5F8F52"/><path d="M6 0H74" stroke="#C9A045" stroke-width="1.8" fill="none" opacity=".7"/></g></g>
+<g transform="translate(292 26) scale(9)" fill="none" stroke="#D9B562" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16v-7H4z"/><path d="M4 16c2 1.2 4-1.2 6 0s4 1.2 6 0 3-1 4 0"/><path d="M12 13V9"/><path d="M12 6.8c-.9 1 .9 1.6 0 2.4"/></g>
+<rect x="14" y="14" width="772" height="272" rx="34" fill="none" stroke="url(#gold)" stroke-width="7"/>
+</svg>

@@ -1,0 +1,10 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="HelloBizApplication (local)" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
+    <option name="ACTIVE_PROFILES" value="" />
+    <module name="hellobizusa-backend" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="com.hellobizusa.HelloBizApplication" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/backend" />
+    <!-- Settings and secrets come from the .env file in the project root (see .env.example). -->
+    <method v="2"><option name="Make" enabled="true" /></method>
+  </configuration>
+</component>

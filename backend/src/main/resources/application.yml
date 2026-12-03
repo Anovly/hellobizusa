@@ -1,0 +1,281 @@
+# HelloBizUSA backend configuration.
+# Every value that differs between local / staging / production comes from an environment
+# variable (with a safe local default). Secrets are NEVER committed: set them in Cloudflare
+# (wrangler secret put ...) or GitHub Actions secrets.
+
+spring:
+  application:
+    name: hellobizusa
+  config:
+    # Local development: read secrets from the .env file in the project root (or backend/).
+    # Missing files are ignored, so staging/production use real environment variables only.
+    import: "optional:file:.env[.properties],optional:file:../.env[.properties]"
+  threads:
+    virtual:
+      enabled: true            # Java 21 virtual threads: slow AI calls don't block the server
+  task:
+    execution:
+      simple:
+        # With virtual threads, background jobs (AI indexing after a listing import, emails, alerts)
+        # are otherwise unlimited. Each one holds a database connection while it waits for OpenAI,
+        # so hundreds at once used up the pool and visitors' requests timed out. Run a few at a time.
+        concurrency-limit: ${ASYNC_CONCURRENCY:2}
+  datasource:
+    # Neon: use the DIRECT (non "-pooler") connection string, e.g.
+    # jdbc:postgresql://ep-xxx.us-west-2.aws.neon.tech/hellobiz?sslmode=require
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/hellobiz}
+    username: ${DATABASE_USERNAME:hellobiz}
+    password: ${DATABASE_PASSWORD:hellobiz}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      # Keep a couple of connections open while the API is awake, so requests don't pay for a new
+      # TLS + login to Neon each time. When the container sleeps they close and Neon can suspend.
+      minimum-idle: ${DB_MIN_IDLE:2}
+      idle-timeout: 600000            # 10 min
+      max-lifetime: 1800000           # 30 min
+      keepalive-time: 240000          # ping idle connections every 4 min so Neon doesn't drop them
+      connection-timeout: 30000       # allow for Neon cold start
+  mvc:
+    problemdetails:
+      enabled: true                   # RFC 7807 JSON errors for framework exceptions too
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none                  # Flyway owns the schema
+    properties:
+      hibernate.jdbc.time_zone: UTC
+      # Load photos/coupons for a whole page of listings in one query instead of one query per card.
+      hibernate.default_batch_fetch_size: 50
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: 30MB
+      max-request-size: 35MB
+  docker:
+    compose:
+      enabled: ${DOCKER_COMPOSE_ENABLED:true}   # local only: starts Postgres from ../compose.yaml
+      file: ../compose.yaml
+      lifecycle-management: start-only
+  mail:                                          # optional; without it emails are written to the log
+    host: ${SMTP_HOST:}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:true}          # false for Mailpit locally
+      mail.smtp.starttls.enable: true
+
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY:missing-key}
+      chat:
+        options:
+          model: ${OPENAI_CHAT_MODEL:gpt-4o-mini}
+          temperature: 0.3
+      embedding:
+        options:
+          model: text-embedding-3-small      # 1536 dimensions, matches V5__assistant.sql
+    retry:
+      max-attempts: 3
+      backoff:
+        initial-interval: 1s
+        multiplier: 2
+    vectorstore:
+      pgvector:
+        initialize-schema: false              # created by Flyway (V5)
+        schema-name: assistant
+        table-name: business_knowledge
+        dimensions: 1536
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+    chat:
+      memory:
+        repository:
+          jdbc:
+            initialize-schema: always         # creates SPRING_AI_CHAT_MEMORY if missing
+      client:
+        observations:
+          log-prompt: false                   # never log visitors' messages in traces
+    mcp:
+      server:
+        enabled: ${MCP_ENABLED:false}
+        name: hellobizusa-directory
+        version: 0.1.0
+
+  modulith:
+    events:
+      jdbc:
+        schema-initialization:
+          enabled: true                       # event_publication table (reliable module events)
+      republish-outstanding-events-on-restart: true
+
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework         # behind Cloudflare
+  compression:
+    enabled: true
+
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8081}             # metrics/health on a separate port, not exposed publicly
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,modulith
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING:0.1}
+  otlp:
+    tracing:
+      export:
+        enabled: ${OTLP_TRACES_ENABLED:false}   # turn on only when you have a collector (Grafana Cloud etc.)
+      endpoint: ${OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
+    metrics:
+      export:
+        enabled: ${OTLP_METRICS_ENABLED:false}   # push metrics to Grafana Cloud etc.
+        url: ${OTLP_METRICS_ENDPOINT:http://localhost:4318/v1/metrics}
+  observations:
+    key-values:
+      application: hellobizusa
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+hellobiz:
+  public-url: ${PUBLIC_URL:http://localhost:5173}     # the React site; used in emails and completion links
+  cors-origins: ${CORS_ORIGINS:http://localhost:5173}
+  jwt:
+    secret: ${JWT_SECRET:local-dev-secret-change-me-please-32chars+}
+    ttl: ${JWT_TTL:7d}
+  security:
+    step-up-minutes: ${STEP_UP_MINUTES:30}           # email+phone codes stay valid this long
+    log-codes: ${LOG_VERIFICATION_CODES:true}         # local only: print codes in the console (false in staging/prod)
+  sms:                                               # Twilio: https://console.twilio.com
+    twilio-account-sid: ${TWILIO_ACCOUNT_SID:}
+    twilio-auth-token: ${TWILIO_AUTH_TOKEN:}
+    from: ${TWILIO_FROM:}                            # your Twilio number (+1...) or Messaging Service SID (MG...)
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
+  storage:
+    type: ${STORAGE_TYPE:local}                      # local | r2
+    dir: ${STORAGE_DIR:./uploads}
+    public-base-url: ${MEDIA_PUBLIC_URL:http://localhost:8080/media}
+    r2:
+      account-id: ${R2_ACCOUNT_ID:}
+      bucket: ${R2_BUCKET:hellobizusa-media}
+      access-key-id: ${R2_ACCESS_KEY_ID:}
+      secret-access-key: ${R2_SECRET_ACCESS_KEY:}
+  reviews:
+    min-to-show-stars: ${MIN_REVIEWS_TO_SHOW_STARS:3}
+  notifications:
+    admin-emails: ${ADMIN_ALERT_EMAILS:support@cofnets.com}
+    from: ${EMAIL_FROM:HelloBizUSA <no-reply@hellobizusa.com>}
+  assistant:
+    reindex-on-startup: ${REINDEX_ON_STARTUP:true}   # only runs when the AI index is empty
+
+  # Directory plan limits (photos, videos, coupons, max video seconds)
+  directory:
+    listing-files-on-startup: ${LISTING_FILES_ON_STARTUP:true}   # import new CSVs from resources/data/listings
+    max-image-bytes: 8000000
+    max-video-bytes: 25000000
+    plan-limits:
+      FREE:         { photos: 1,  videos: 0, coupons: 0,  max-video-seconds: 0 }
+      VERIFIED:     { photos: 10, videos: 0, coupons: 2,  max-video-seconds: 0 }
+      FEATURED:     { photos: 20, videos: 1, coupons: 5,  max-video-seconds: 15 }
+      FEATURED_PRO: { photos: 30, videos: 2, coupons: 10, max-video-seconds: 15 }
+
+  # Directory plans shown on the pricing page. paymentUrl = Stripe Payment Link for that plan.
+  plans:
+    FREE:
+      name: Basic
+      price-label: "$0"
+      monthly-price-cents: 0
+      payment-url: ""
+      features: ["Name, address, phone", "1 photo, category", "Ownership tags", "Free AI Visibility Score"]
+    VERIFIED:
+      name: Verified
+      price-label: "$19/mo"
+      monthly-price-cents: 1900
+      payment-url: ${STRIPE_LINK_VERIFIED:https://buy.stripe.com/REPLACE_VERIFIED}
+      features: ["Verified-owner badge", "10 photos, hours, links", "2 coupons", "Monthly score update"]
+    FEATURED:
+      name: Featured
+      price-label: "$49/mo"
+      monthly-price-cents: 4900
+      payment-url: ${STRIPE_LINK_FEATURED:https://buy.stripe.com/REPLACE_FEATURED}
+      features: ["Everything in Verified", "Top of your category", "15-second video", "5 coupons", "Lead form + stats"]
+    FEATURED_PRO:
+      name: Featured Pro
+      price-label: "$99/mo"
+      monthly-price-cents: 9900
+      payment-url: ${STRIPE_LINK_FEATURED_PRO:https://buy.stripe.com/REPLACE_FEATURED_PRO}
+      features: ["Everything in Featured", "Shown in nearby cities", "2 videos, 10 coupons", "Lead inbox"]
+
+  # Website packages. "Start with this package" shows our own request form (saved in Postgres,
+  # managed under Admin > Website leads). After sending it, the visitor can pay the 50% down
+  # payment with down-payment-url: a Stripe Payment Link (leave empty to hide the button).
+  webdev:
+    packages:
+      - code: LANDING
+        name: One-page landing page
+        pages: "1 page"
+        price-label: "$997"
+        price-cents: 99700
+        features: ["Mobile-friendly single page", "Contact form + click-to-call", "Google Maps & hours", "Basic SEO setup"]
+        down-payment-url: ${STRIPE_DOWNPAYMENT_LANDING:}   # Stripe Payment Link for the 50% down payment
+        contact-only: false
+        popular: false
+      - code: UP_TO_5
+        name: Small business website
+        pages: "Up to 5 pages"
+        price-label: "$1,497"
+        price-cents: 149700
+        features: ["Up to 5 pages", "Menu / services / gallery pages", "Booking or ordering links", "On-page SEO for your city"]
+        down-payment-url: ${STRIPE_DOWNPAYMENT_UP_TO_5:}   # Stripe Payment Link for the 50% down payment
+        contact-only: false
+        popular: true
+      - code: UP_TO_10
+        name: Growth website
+        pages: "6 to 10 pages"
+        price-label: "$2,997"
+        price-cents: 299700
+        features: ["6-10 pages", "Blog or news section", "Lead forms + email sign-up", "AI-ready business data"]
+        down-payment-url: ${STRIPE_DOWNPAYMENT_UP_TO_10:}   # Stripe Payment Link for the 50% down payment
+        contact-only: false
+        popular: false
+      - code: CUSTOM
+        name: Custom website
+        pages: "More than 10 pages"
+        price-label: "Contact us"
+        features: ["Online store, portals or custom features", "Content and SEO plan", "We send a written quote"]
+        down-payment-url: ${STRIPE_DOWNPAYMENT_CUSTOM:}   # Stripe Payment Link for the 50% down payment
+        contact-only: true
+        popular: false
+
+logging:
+  level:
+    org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor: ${AI_LOG_LEVEL:INFO}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: staging,prod
+  docker:
+    compose:
+      enabled: false
+hellobiz:
+  assistant:
+    reindex-on-startup: true
+  security:
+    log-codes: ${LOG_VERIFICATION_CODES:false}       # keep false in production (codes would appear in logs)
