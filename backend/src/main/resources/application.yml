@@ -13,13 +13,7 @@ spring:
   threads:
     virtual:
       enabled: true            # Java 21 virtual threads: slow AI calls don't block the server
-  task:
-    execution:
-      simple:
-        # With virtual threads, background jobs (AI indexing after a listing import, emails, alerts)
-        # are otherwise unlimited. Each one holds a database connection while it waits for OpenAI,
-        # so hundreds at once used up the pool and visitors' requests timed out. Run a few at a time.
-        concurrency-limit: ${ASYNC_CONCURRENCY:2}
+  # Background jobs: see AsyncConfig (fixed pool of ASYNC_CONCURRENCY threads with a waiting line).
   datasource:
     # Neon: use the DIRECT (non "-pooler") connection string, e.g.
     # jdbc:postgresql://ep-xxx.us-west-2.aws.neon.tech/hellobiz?sslmode=require
