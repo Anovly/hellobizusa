@@ -163,6 +163,7 @@ hellobiz:
     twilio-account-sid: ${TWILIO_ACCOUNT_SID:}
     twilio-auth-token: ${TWILIO_AUTH_TOKEN:}
     from: ${TWILIO_FROM:}                            # your Twilio number (+1...) or Messaging Service SID (MG...)
+    phone-codes: ${PHONE_CODES_ENABLED:true}         # false = email code only (team confirms phone by call)
   admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
@@ -193,6 +194,11 @@ hellobiz:
       VERIFIED:     { photos: 10, videos: 0, coupons: 2,  max-video-seconds: 0 }
       FEATURED:     { photos: 20, videos: 1, coupons: 5,  max-video-seconds: 15 }
       FEATURED_PRO: { photos: 30, videos: 2, coupons: 10, max-video-seconds: 15 }
+
+  stripe:
+    # Signing secret of the Stripe webhook endpoint https://api.hellobizusa.com/api/stripe/webhook (whsec_...).
+    # Empty = the webhook is off and plans are switched by the team in Admin > Owners.
+    webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
 
   # Directory plans shown on the pricing page. paymentUrl = Stripe Payment Link for that plan.
   plans:

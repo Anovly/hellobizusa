@@ -25,6 +25,9 @@ class OwnerAccount {
     @Column(name = "email_code_at") private Instant emailCodeAt;
     @Column(name = "phone_code_at") private Instant phoneCodeAt;
     @Column(name = "password_changed_at") private Instant passwordChangedAt;
+    @Column(name = "stripe_customer_id") private String stripeCustomerId;
+    @Column(name = "stripe_subscription_id") private String stripeSubscriptionId;
+    @Column(name = "plan_paid_at") private Instant planPaidAt;
 
     protected OwnerAccount() {}
 
@@ -40,10 +43,13 @@ class OwnerAccount {
 
     OwnerView view() { return view(null); }
 
-    OwnerView view(java.time.Duration stepUpWindow) {
+    OwnerView view(java.time.Duration stepUpWindow) { return view(stepUpWindow, true); }
+
+    /** phoneCodes = false: only the email code counts for the step-up window (while SMS is not set up). */
+    OwnerView view(java.time.Duration stepUpWindow, boolean phoneCodes) {
         Instant until = null;
-        if (stepUpWindow != null && emailCodeAt != null && phoneCodeAt != null) {
-            Instant older = emailCodeAt.isBefore(phoneCodeAt) ? emailCodeAt : phoneCodeAt;
+        if (stepUpWindow != null && emailCodeAt != null && (phoneCodeAt != null || !phoneCodes)) {
+            Instant older = !phoneCodes || emailCodeAt.isBefore(phoneCodeAt) ? emailCodeAt : phoneCodeAt;
             until = older.plus(stepUpWindow);
         }
         return new OwnerView(id, email, fullName, phone, role.name(), plan, emailVerified, phoneVerified, createdAt, until);
@@ -55,6 +61,16 @@ class OwnerAccount {
     Role getRole() { return role; }
     Plan getPlan() { return plan; }
     void setPlan(Plan plan) { this.plan = plan; }
+    String getStripeSubscriptionId() { return stripeSubscriptionId; }
+    /** A Stripe payment for {@code plan} went through. */
+    void paidFor(Plan plan, String customerId, String subscriptionId) {
+        this.plan = plan;
+        if (customerId != null && !customerId.isBlank()) this.stripeCustomerId = customerId;
+        if (subscriptionId != null && !subscriptionId.isBlank()) this.stripeSubscriptionId = subscriptionId;
+        this.planPaidAt = Instant.now();
+    }
+    /** The Stripe subscription ended (cancelled or unpaid): back to the free plan. */
+    void subscriptionEnded() { this.plan = Plan.FREE; this.stripeSubscriptionId = null; }
     void setPhone(String phone) { this.phone = phone; this.phoneVerified = false; }
     void setFullName(String fullName) { this.fullName = fullName; }
     void markEmailVerified() { this.emailVerified = true; this.emailCodeAt = Instant.now(); }

@@ -7,6 +7,7 @@ import ChangePasswordForm from '../../components/ChangePasswordForm.jsx';
 import { api, errorText } from '../../lib/api.js';
 import { useAuth } from '../../lib/auth.jsx';
 import { useStepUp } from '../../lib/stepup.jsx';
+import { usePhoneCodes } from '../../lib/authSettings.js';
 import { Link, NavLink, Redirect, navigate, useLocation } from '../../lib/router.jsx';
 import { withPromo } from '../../lib/offer.js';
 import { fmtDate, fmtDateTime, label, safeUrl, useTitle } from '../../lib/format.js';
@@ -32,16 +33,19 @@ function Shell({ children }) {
 function VerifyBanner() {
   const { user } = useAuth();
   const { verifyNow } = useStepUp();
+  const phoneCodes = usePhoneCodes();
   const fresh = user.verifiedUntil && new Date(user.verifiedUntil) > new Date();
-  if (user.emailVerified && user.phoneVerified && fresh) return null;
+  const done = user.emailVerified && (user.phoneVerified || !phoneCodes);
+  const what = phoneCodes ? 'email and phone' : 'email';
+  if (done && fresh) return null;
   const start = () => verifyNow().catch(() => {});
   return (
     <div className="alert alert-warning d-flex flex-wrap align-items-center gap-2">
       <i className="bi bi-shield-lock fs-5" />
       <div className="flex-grow-1 small">
-        {user.emailVerified && user.phoneVerified
-          ? 'For your security, confirm your email and phone before uploading or sending requests (valid for 30 minutes).'
-          : 'Please confirm your email and phone. We use them to verify your business and to reach you about requests.'}
+        {done
+          ? `For your security, confirm your ${what} before uploading or sending requests (valid for 30 minutes).`
+          : `Please confirm your ${what}. We use it to verify your business and to reach you about requests.`}
       </div>
       <button className="btn btn-sm btn-dark" onClick={start}>Verify now</button>
     </div>
@@ -118,7 +122,10 @@ function NewRequest({ businesses, onCreated }) {
   return (
     <form className="row g-3" onSubmit={submit}>
       <Field label="Type" name="type" as="select" options={[{ value: 'UPDATE_REQUEST', label: 'Update my listing' }, { value: 'GENERAL', label: 'Question / other' }]} form={form} setForm={setForm} col="col-md-6" />
-      <Field label="Business" name="businessId" as="select" options={[{ value: '', label: '—' }, ...(businesses || []).map(m => ({ value: m.detail.card.id, label: m.detail.card.name }))]} form={form} setForm={setForm} col="col-md-6" />
+      <Field label="Business" name="businessId" as="select"
+        options={[{ value: '', label: businesses?.length ? 'Not about one business' : 'No businesses yet' }, ...(businesses || []).map(m => ({ value: m.detail.card.id, label: m.detail.card.name }))]}
+        help={businesses?.length ? undefined : 'Add or claim your business first to pick it here. You can still send this request.'}
+        form={form} setForm={setForm} col="col-md-6" />
       <Field label="Subject" name="title" required maxLength={140} form={form} setForm={setForm} errors={state.error?.fieldErrors} />
       <Field label="Details" name="body" as="textarea" required maxLength={4000} form={form} setForm={setForm} errors={state.error?.fieldErrors} />
       <div className="col-12"><button className="btn btn-sun" disabled={state.busy}>{state.busy ? 'Sending…' : 'Send request'}</button></div>
@@ -179,7 +186,7 @@ function RequestPage({ id }) {
 }
 
 function PlanPage() {
-  const { refresh } = useAuth();
+  const { user, refresh } = useAuth();
   const { verified } = useStepUp();
   const { query } = useLocation();
   const plans = useLoad(() => api('/api/plans'), []);
@@ -198,12 +205,12 @@ function PlanPage() {
   return (
     <div className="info-block">
       <h2 className="h5 fw-bold">Switch plan</h2>
-      <p className="small text-muted-2">Upgrades start after payment; our team confirms and you'll see it under Requests. Downgrades apply at the end of your billing month.</p>
+      <p className="small text-muted-2">Upgrades start as soon as your payment goes through (pay with this account's email). Downgrades apply at the end of your billing month.</p>
       {wanted && !result && <div className="alert alert-info small">You picked <b>{label(wanted)}</b>. Press its button below to continue.</div>}
       {result && (
         <div className="alert alert-success">
           <div>{result.message}</div>
-          {result.upgrade && safeUrl(result.paymentUrl) && <a className="btn btn-sun btn-sm mt-2" href={safeUrl(withPromo(result.paymentUrl))} target="_blank" rel="noopener noreferrer"><i className="bi bi-credit-card me-1" />Pay securely with Stripe</a>}
+          {result.upgrade && safeUrl(result.paymentUrl) && <a className="btn btn-sun btn-sm mt-2" href={safeUrl(withPromo(result.paymentUrl, user))} target="_blank" rel="noopener noreferrer"><i className="bi bi-credit-card me-1" />Pay securely with Stripe</a>}
         </div>
       )}
       {error && <div className="alert alert-danger">{error}</div>}
@@ -213,6 +220,7 @@ function PlanPage() {
 }
 
 function Profile() {
+  const phoneCodes = usePhoneCodes();
   const { user, setUser } = useAuth();
   const [form, setForm] = useState({ fullName: user.fullName || '', phone: user.phone || '' });
   const [state, setState] = useState({ busy: false, error: null, saved: false });
@@ -228,13 +236,13 @@ function Profile() {
       <form className="row g-3" onSubmit={submit}>
         <Field label="Full name" name="fullName" form={form} setForm={setForm} errors={state.error?.fieldErrors} />
         <Field label="Mobile phone" name="phone" type="tel" form={form} setForm={setForm} errors={state.error?.fieldErrors}
-          help={user.phoneVerified ? 'Changing your phone means verifying it again.' : 'Not verified yet.'} />
+          help={!phoneCodes ? 'Our team will call this number to confirm it before your listing is approved.' : user.phoneVerified ? 'Changing your phone means verifying it again.' : 'Not verified yet.'} />
         <div className="col-12"><button className="btn btn-sun" disabled={state.busy}>Save</button>{state.saved && <span className="ms-2 small vok">Saved</span>}</div>
         {state.error && <div className="col-12"><ErrorBox error={state.error} /></div>}
       </form>
       <hr className="my-4" />
       <h2 className="h5 fw-bold">Password</h2>
-      <p className="small text-muted-2">We'll ask for your email and phone codes too. Changing it signs you out on your other devices.</p>
+      <p className="small text-muted-2">We'll ask for {phoneCodes ? 'your email and phone codes' : 'a code from your email'} too. Changing it signs you out on your other devices.</p>
       <ChangePasswordForm />
     </div>
   );

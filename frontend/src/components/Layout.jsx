@@ -60,8 +60,8 @@ export function SideLinks({ onNavigate }) {
       <L to="/ai" icon="bi-stars">Ask the AI guide</L>
       <div className="side-label">For businesses</div>
       <L to="/website-development" icon="bi-window-sidebar">Website development</L>
-      <L to="/list-your-business" icon="bi-plus-circle-fill">List your business</L>
-      <L to="/pricing" icon="bi-tags-fill">Pricing</L>
+      <L to="/pricing" icon="bi-tags-fill">Our Solutions</L>
+      <L to="/list-your-business" icon="bi-plus-circle-fill">Add Your Business</L>
       <L to="/contact" icon="bi-chat-dots-fill">Contact us</L>
       <div className="side-label">More from us</div>
       <a className="side-link ext" href="https://anovly.com" target="_blank" rel="noopener noreferrer" title="AI-powered wellbeing for business owners and teams" onClick={onNavigate}>

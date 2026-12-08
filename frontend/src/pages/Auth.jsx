@@ -3,6 +3,7 @@ import { ErrorBox, Field } from '../components/Common.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { Link, navigate, useLocation } from '../lib/router.jsx';
 import { useTitle } from '../lib/format.js';
+import { usePhoneCodes } from '../lib/authSettings.js';
 import { api } from '../lib/api.js';
 
 function AuthCard({ title, subtitle, children }) {
@@ -50,6 +51,7 @@ export function Register() {
   useTitle('Create account');
   const { register } = useAuth();
   const { query } = useLocation();
+  const phoneCodes = usePhoneCodes();
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '' });
   const [state, setState] = useState({ busy: false, error: null });
   const claim = query.get('claim');
@@ -63,7 +65,7 @@ export function Register() {
   };
   const errors = state.error?.fieldErrors;
   return (
-    <AuthCard title="Create your owner account" subtitle="Free. We'll send a code to your email and phone to confirm it's really you.">
+    <AuthCard title="Create your owner account" subtitle={phoneCodes ? "Free. We'll send a code to your email and phone to confirm it's really you." : "Free. We'll send a code to your email to confirm it's really you."}>
       <form className="row g-3" onSubmit={submit}>
         <Field label="Full name" name="fullName" required autoComplete="name" form={form} setForm={setForm} errors={errors} />
         <Field label="Email" name="email" type="email" required autoComplete="email" form={form} setForm={setForm} errors={errors} />
@@ -104,6 +106,7 @@ export function AdminLogin() {
 export function ForgotPassword() {
   useTitle('Reset password');
   const [step, setStep] = useState('email');
+  const phoneCodes = usePhoneCodes();
   const [form, setForm] = useState({ email: '', emailCode: '', phoneCode: '', newPassword: '', confirm: '' });
   const [state, setState] = useState({ busy: false, error: null });
   const digits = k => v => setForm(f => ({ ...f, [k]: v.replace(/\D/g, '').slice(0, 6) }));
@@ -130,7 +133,7 @@ export function ForgotPassword() {
     </AuthCard>
   );
   return (
-    <AuthCard title="Reset your password" subtitle={step === 'email' ? "Enter your account email. We'll send a 6-digit code to your email and to your phone." : `If ${form.email} has an account, we sent the codes. They expire in 10 minutes.`}>
+    <AuthCard title="Reset your password" subtitle={step === 'email' ? (phoneCodes ? "Enter your account email. We'll send a 6-digit code to your email and to your phone." : "Enter your account email. We'll send a 6-digit code to your email.") : `If ${form.email} has an account, we sent ${phoneCodes ? 'the codes' : 'a code'}. They expire in 10 minutes.`}>
       {step === 'email' ? (
         <form className="row g-3" onSubmit={sendCodes}>
           <Field label="Email" name="email" type="email" required autoComplete="email" form={form} setForm={setForm} />
@@ -138,11 +141,13 @@ export function ForgotPassword() {
         </form>
       ) : (
         <form className="row g-3" onSubmit={reset}>
-          <div className="col-6"><label className="form-label small fw-semibold" htmlFor="rp-email">Email code</label>
+          <div className={phoneCodes ? 'col-6' : 'col-12'}><label className="form-label small fw-semibold" htmlFor="rp-email">Email code</label>
             <input id="rp-email" className="form-control code-in" inputMode="numeric" autoComplete="one-time-code" required value={form.emailCode} onChange={e => digits('emailCode')(e.target.value)} /></div>
-          <div className="col-6"><label className="form-label small fw-semibold" htmlFor="rp-phone">Phone code</label>
-            <input id="rp-phone" className="form-control code-in" inputMode="numeric" value={form.phoneCode} onChange={e => digits('phoneCode')(e.target.value)} /></div>
-          <div className="col-12 small text-muted-2 mt-1">Owner accounts need both codes. Team accounts without a phone only need the email code.</div>
+          {phoneCodes && <>
+            <div className="col-6"><label className="form-label small fw-semibold" htmlFor="rp-phone">Phone code</label>
+              <input id="rp-phone" className="form-control code-in" inputMode="numeric" value={form.phoneCode} onChange={e => digits('phoneCode')(e.target.value)} /></div>
+            <div className="col-12 small text-muted-2 mt-1">Owner accounts need both codes. Team accounts without a phone only need the email code.</div>
+          </>}
           <Field label="New password" name="newPassword" type="password" required minLength={8} maxLength={72} autoComplete="new-password" help="At least 8 characters." form={form} setForm={setForm} errors={state.error?.fieldErrors} />
           <Field label="Repeat new password" name="confirm" type="password" required autoComplete="new-password" form={form} setForm={setForm} />
           <div className="col-12"><button className="btn btn-sun w-100" disabled={state.busy || form.emailCode.length !== 6}>{state.busy ? 'Saving…' : 'Set new password'}</button></div>

@@ -41,7 +41,9 @@ public class IdentityService implements IdentityApi {
     IdentityService(OwnerAccountRepository owners, VerificationCodeRepository codes, PasswordEncoder passwords,
                     TokenService tokens, CodeSender codeSender, ApplicationEventPublisher events,
                     PasswordChangeRevocation revocation,
-                    @Value("${hellobiz.security.step-up-minutes:30}") long stepUpMinutes) {
+                    @Value("${hellobiz.security.step-up-minutes:30}") long stepUpMinutes,
+                    @Value("${hellobiz.sms.phone-codes:true}") boolean phoneCodes) {
+        this.phoneCodes = phoneCodes;
         this.revocation = revocation;
         this.stepUpWindow = Duration.ofMinutes(stepUpMinutes);
         this.owners = owners;
@@ -52,6 +54,14 @@ public class IdentityService implements IdentityApi {
         this.events = events;
     }
 
+    /**
+     * Phone codes on/off (PHONE_CODES_ENABLED). Off = only the email code is checked; the phone number is
+     * still saved and the team confirms it by phone before approving a listing. Turn back on once SMS works.
+     */
+    private final boolean phoneCodes;
+
+    public boolean phoneCodesEnabled() { return phoneCodes; }
+
     public record Session(String token, OwnerView owner) {}
 
     public Session register(String email, String password, String fullName, String phone) {
@@ -59,7 +69,7 @@ public class IdentityService implements IdentityApi {
         OwnerAccount acc = owners.save(new OwnerAccount(email, passwords.encode(password), fullName, phone, OwnerAccount.Role.OWNER));
         events.publishEvent(new OwnerRegistered(acc.getId(), acc.getEmail(), fullName, phone));
         sendCode(acc.getId(), VerificationCode.Channel.EMAIL);
-        if (phone != null && !phone.isBlank()) sendCode(acc.getId(), VerificationCode.Channel.PHONE);
+        if (phoneCodes && phone != null && !phone.isBlank()) sendCode(acc.getId(), VerificationCode.Channel.PHONE);
         return session(acc);
     }
 
@@ -74,20 +84,23 @@ public class IdentityService implements IdentityApi {
 
     @Transactional(readOnly = true)
     public OwnerView me(UUID id) {
-        return owners.findById(id).map(a -> a.view(stepUpWindow)).orElseThrow(() -> ApiErrors.notFound("Account"));
+        return owners.findById(id).map(a -> a.view(stepUpWindow, phoneCodes)).orElseThrow(() -> ApiErrors.notFound("Account"));
     }
 
     /** Sends a code to the email AND the phone on file (step-up before uploads and requests). */
     public void sendBothCodes(UUID ownerId) {
         sendCode(ownerId, VerificationCode.Channel.EMAIL);
-        sendCode(ownerId, VerificationCode.Channel.PHONE);
+        if (phoneCodes) sendCode(ownerId, VerificationCode.Channel.PHONE);
     }
 
     /** Confirms both codes; the owner can then upload and submit for the step-up window. */
     @Transactional(noRollbackFor = ResponseStatusException.class)
     public OwnerView confirmBothCodes(UUID ownerId, String emailCode, String phoneCode) {
         confirmCode(ownerId, VerificationCode.Channel.EMAIL, emailCode);
-        confirmCode(ownerId, VerificationCode.Channel.PHONE, phoneCode);
+        if (phoneCodes) {
+            if (phoneCode == null || phoneCode.isBlank()) throw ApiErrors.badRequest("Enter the 6-digit phone code.");
+            confirmCode(ownerId, VerificationCode.Channel.PHONE, phoneCode);
+        }
         return me(ownerId);
     }
 
@@ -120,6 +133,8 @@ public class IdentityService implements IdentityApi {
         OwnerAccount acc = owners.findById(ownerId).orElseThrow(() -> ApiErrors.notFound("Account"));
         String code = "%06d".formatted(RANDOM.nextInt(1_000_000));
         codes.save(new VerificationCode(ownerId, channel, ClientInfo.sha256(ownerId + ":" + code), Instant.now().plus(Duration.ofMinutes(10))));
+        if (channel == VerificationCode.Channel.PHONE && !phoneCodes)
+            throw ApiErrors.badRequest("Phone codes are coming soon. For now, only your email needs a code.");
         if (channel == VerificationCode.Channel.EMAIL) codeSender.sendEmailCode(acc.getEmail(), code);
         else {
             String phone = acc.view().phone();
@@ -139,7 +154,7 @@ public class IdentityService implements IdentityApi {
         vc.use();
         OwnerAccount acc = owners.findById(ownerId).orElseThrow();
         if (channel == VerificationCode.Channel.EMAIL) acc.markEmailVerified(); else acc.markPhoneVerified();
-        return acc.view(stepUpWindow);
+        return acc.view(stepUpWindow, phoneCodes);
     }
 
     // ---- passwords ----
@@ -163,7 +178,7 @@ public class IdentityService implements IdentityApi {
     public void startPasswordReset(String email) {
         owners.findByEmailIgnoreCase(email.trim()).ifPresent(acc -> {
             sendCode(acc.getId(), VerificationCode.Channel.EMAIL);
-            if (acc.getPhone() != null && !acc.getPhone().isBlank()) sendCode(acc.getId(), VerificationCode.Channel.PHONE);
+            if (phoneCodes && acc.getPhone() != null && !acc.getPhone().isBlank()) sendCode(acc.getId(), VerificationCode.Channel.PHONE);
         });
     }
 
@@ -172,7 +187,7 @@ public class IdentityService implements IdentityApi {
     public void finishPasswordReset(String email, String emailCode, String phoneCode, String newPassword) {
         OwnerAccount acc = owners.findByEmailIgnoreCase(email.trim())
             .orElseThrow(() -> ApiErrors.badRequest("Those codes are not correct or have expired. Please request new ones."));
-        boolean needsPhone = acc.getPhone() != null && !acc.getPhone().isBlank();
+        boolean needsPhone = phoneCodes && acc.getPhone() != null && !acc.getPhone().isBlank();
         VerificationCode ec = usableCode(acc.getId(), VerificationCode.Channel.EMAIL);
         VerificationCode pc = needsPhone ? usableCode(acc.getId(), VerificationCode.Channel.PHONE) : null;
         boolean emailOk = ec != null && matches(acc.getId(), ec, emailCode);
@@ -241,7 +256,7 @@ public class IdentityService implements IdentityApi {
     @Override @Transactional(readOnly = true)
     public boolean hasRecentVerification(UUID ownerId) {
         return owners.findById(ownerId)
-            .map(a -> a.view(stepUpWindow).verifiedUntil())
+            .map(a -> a.view(stepUpWindow, phoneCodes).verifiedUntil())
             .map(until -> Instant.now().isBefore(until))
             .orElse(false);
     }

@@ -29,6 +29,7 @@ import org.testcontainers.utility.DockerImageName;
     "hellobiz.admin.email=admin@test.local",
     "hellobiz.admin.password=admin-password-123",
     "hellobiz.directory.listing-files-on-startup=false",
+    "hellobiz.stripe.webhook-secret=whsec_test_secret",
     "spring.mail.host="   // never send real email from tests, even if .env points at Mailpit (codes go to the log)
 })
 @AutoConfigureMockMvc
@@ -86,6 +87,47 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void stripeWebhookSwitchesThePlan() throws Exception {
+        String body = mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"payer@test.local\",\"password\":\"password-123\",\"fullName\":\"Paying Owner\",\"phone\":\"602-555-0101\"}"))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String token = json.readTree(body).path("token").asText();
+
+        String paid = "{\"id\":\"evt_test_paid\",\"type\":\"checkout.session.completed\",\"data\":{\"object\":{"
+            + "\"mode\":\"subscription\",\"payment_status\":\"paid\",\"amount_subtotal\":1900,\"amount_total\":1710,"
+            + "\"customer\":\"cus_test\",\"subscription\":\"sub_test\",\"customer_details\":{\"email\":\"Payer@test.local\"}}}}";
+        // A wrong signature is refused.
+        mvc.perform(post("/api/stripe/webhook").contentType(MediaType.APPLICATION_JSON)
+                .header("Stripe-Signature", "t=" + (System.currentTimeMillis() / 1000) + ",v1=00ff").content(paid))
+            .andExpect(status().isBadRequest());
+        // A correctly signed payment switches the plan (matched by email, price before the discount).
+        mvc.perform(post("/api/stripe/webhook").contentType(MediaType.APPLICATION_JSON)
+                .header("Stripe-Signature", stripeSignature(paid)).content(paid))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.result", is("plan set to VERIFIED")));
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
+            .andExpect(jsonPath("$.plan", is("VERIFIED")));
+        // Stripe may send the same event twice.
+        mvc.perform(post("/api/stripe/webhook").contentType(MediaType.APPLICATION_JSON)
+                .header("Stripe-Signature", stripeSignature(paid)).content(paid))
+            .andExpect(jsonPath("$.result", is("already handled")));
+        // Cancelling the subscription puts the owner back on Free.
+        String ended = "{\"id\":\"evt_test_ended\",\"type\":\"customer.subscription.deleted\",\"data\":{\"object\":{\"id\":\"sub_test\",\"status\":\"canceled\"}}}";
+        mvc.perform(post("/api/stripe/webhook").contentType(MediaType.APPLICATION_JSON)
+                .header("Stripe-Signature", stripeSignature(ended)).content(ended))
+            .andExpect(status().isOk());
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
+            .andExpect(jsonPath("$.plan", is("FREE")));
+    }
+
+    private static String stripeSignature(String payload) throws Exception {
+        long t = System.currentTimeMillis() / 1000;
+        javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(new javax.crypto.spec.SecretKeySpec("whsec_test_secret".getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256"));
+        byte[] sig = mac.doFinal((t + "." + payload).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return "t=" + t + ",v1=" + java.util.HexFormat.of().formatHex(sig);
+    }
+
+    @Test
     void adminAreaRejectsOwners() throws Exception {
         mvc.perform(get("/api/admin/stats")).andExpect(status().isUnauthorized());
         String body = mvc.perform(post("/api/auth/admin/login").contentType(MediaType.APPLICATION_JSON)
@@ -94,6 +136,14 @@ class ApiIntegrationTest {
         String token = json.readTree(body).path("token").asText();
         mvc.perform(get("/api/admin/stats").header("Authorization", "Bearer " + token))
             .andExpect(status().isOk());
+    }
+
+    @Test
+    void authSettingsArePublic() throws Exception {
+        // Phone codes default to on; production turns them off with PHONE_CODES_ENABLED=false.
+        mvc.perform(get("/api/auth/settings"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.phoneCodes").value(true));
     }
 
     @Test

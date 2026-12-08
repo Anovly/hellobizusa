@@ -29,8 +29,17 @@ export const offerEndsText = () => OFFER.endsOn
   : '';
 
 /** Adds the promotion code to a Stripe Payment Link while the offer is on. */
-export function withPromo(url) {
-  if (!url || !offerActive() || !OFFER.promoCode) return url;
-  try { const u = new URL(url); u.searchParams.set('prefilled_promo_code', OFFER.promoCode); return u.toString(); }
-  catch { return url; }
+/**
+ * Adds the launch promo code to a Stripe Payment Link and, when an owner is signed in, their account id
+ * (client_reference_id) and email, so the Stripe webhook can switch the right owner's plan automatically.
+ */
+export function withPromo(url, owner) {
+  if (!url) return url;
+  try {
+    const u = new URL(url);
+    if (offerActive() && OFFER.promoCode) u.searchParams.set('prefilled_promo_code', OFFER.promoCode);
+    if (owner?.id) u.searchParams.set('client_reference_id', owner.id);
+    if (owner?.email) u.searchParams.set('prefilled_email', owner.email);
+    return u.toString();
+  } catch { return url; }
 }

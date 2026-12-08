@@ -40,7 +40,7 @@ class AuthController {
     record ConfirmRequest(@NotBlank String channel, @NotBlank @Pattern(regexp = "\\d{6}") String code) {}
 
     record ConfirmBothRequest(@NotBlank @Pattern(regexp = "\\d{6}") String emailCode,
-                              @NotBlank @Pattern(regexp = "\\d{6}") String phoneCode) {}
+                              @Pattern(regexp = "^$|\\d{6}") String phoneCode) {}   // optional while phone codes are off
 
     record ChangePasswordRequest(@NotBlank String currentPassword,
                                  @NotBlank @Size(min = 8, max = 72, message = "Use 8 to 72 characters") String newPassword) {}
@@ -80,6 +80,10 @@ class AuthController {
     OwnerView updateProfile(@Valid @RequestBody ProfileRequest r) {
         return identity.updateProfile(CurrentUser.require(), r.fullName(), r.phone());
     }
+
+    /** Public: tells the website whether phone codes are on (PHONE_CODES_ENABLED). */
+    @GetMapping("/settings")
+    java.util.Map<String, Boolean> settings() { return java.util.Map.of("phoneCodes", identity.phoneCodesEnabled()); }
 
     @PostMapping("/verify/send")
     void sendCode(@Valid @RequestBody CodeRequest r) {

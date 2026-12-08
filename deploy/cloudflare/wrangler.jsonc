@@ -37,6 +37,7 @@
         "R2_BUCKET": "hellobizusa-media-staging",
         "MEDIA_PUBLIC_URL": "https://media-staging.hellobizusa.com",
         "ADMIN_ALERT_EMAILS": "support@cofnets.com",
+        "PHONE_CODES_ENABLED": "false",
         "SLEEP_AFTER": "15m"
       }
     },
@@ -53,6 +54,7 @@
         "R2_BUCKET": "hellobizusa-media",
         "MEDIA_PUBLIC_URL": "https://media.hellobizusa.com",
         "ADMIN_ALERT_EMAILS": "support@cofnets.com",
+	"PHONE_CODES_ENABLED": "false",
         "SLEEP_AFTER": "2h"
       }
     }

@@ -411,7 +411,7 @@ function Owners() {
             <tr key={o.id}>
               <td>{o.fullName}{o.role === 'ADMIN' && <span className="badge text-bg-dark ms-1">Admin</span>}</td>
               <td className="small"><a href={`mailto:${o.email}`}>{o.email}</a><br />{o.phone}</td>
-              <td className="small">{o.emailVerified ? '✓ email' : '✗ email'} · {o.phoneVerified ? '✓ phone' : '✗ phone'}</td>
+              <td className="small">{o.emailVerified ? '✓ email' : '✗ email'} · {o.phoneVerified ? '✓ phone' : <span title="Phone codes are off for now. Call this number to confirm it before approving the listing.">✗ phone · <b>call to confirm</b></span>}</td>
               <td><select className="form-select form-select-sm" aria-label={`Plan for ${o.fullName}`} value={o.plan} onChange={e => setPlan(o, e.target.value)}>
                 {['FREE', 'VERIFIED', 'FEATURED', 'FEATURED_PRO'].map(p => <option key={p} value={p}>{label(p)}</option>)}</select></td>
               <td className="small">{fmtDate(o.createdAt)}</td>
