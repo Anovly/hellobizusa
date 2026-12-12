@@ -4,15 +4,10 @@ import { OFFER, offerActive, offerCents, offerEndsText, usd } from '../lib/offer
 /** "Launch offer: 10% off" banner at the top of the pricing sections. */
 export function OfferBanner() {
   if (!offerActive()) return null;
-  const ends = offerEndsText();
   return (
     <div className="offer-banner" role="note">
-      <span className="offer-ico" aria-hidden="true"><i className="bi bi-tag-fill" /></span>
-      <div className="offer-text">
-        <div className="t">Launch offer: {OFFER.percent}% off every plan and package</div>
-        <div className="s">For new customers{ends ? ` · ends ${ends}` : ''} · discount applied at checkout</div>
-      </div>
-      <span className="offer-pill">SAVE {OFFER.percent}%</span>
+      <div className="offer-big">{OFFER.percent}% OFF</div>
+      <div className="offer-line">Limited time. Hurry!</div>
     </div>
   );
 }

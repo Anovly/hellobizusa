@@ -725,3 +725,27 @@ footer a:hover{color:#9FD6CF}
 .offer-note{font-size:.78rem;color:var(--muted);margin:-.2rem 0 .6rem}
 .offer-note.gold{color:#8A5A10;font-weight:600}
 @media (max-width:575.98px){.offer-banner{padding:14px 16px}.offer-text .t{font-size:1.05rem}}
+
+/* ---- Group page header (GroupBanner.jsx): picture on the right fading into the background colour ---- */
+.group-banner{position:relative;overflow:hidden;background:var(--gb-bg,#F5F2EA);color:var(--ink);padding:56px 0 48px;min-height:340px;display:flex;align-items:center}
+.group-banner-img{position:absolute;top:0;right:0;width:62%;height:100%;object-fit:cover;mix-blend-mode:multiply;opacity:.9}
+.group-banner-fade{position:absolute;inset:0;background:linear-gradient(90deg,var(--gb-bg,#F5F2EA) 0%,var(--gb-bg,#F5F2EA) 38%,transparent 72%);pointer-events:none}
+.group-banner-text{position:relative;max-width:520px}
+.group-banner-eyebrow{color:var(--gb-eyebrow,var(--sun-dark));font-weight:700;font-size:.85rem;letter-spacing:.5px;margin-bottom:.35rem}
+.group-banner h1{font-weight:800;font-size:clamp(1.9rem,4vw,2.9rem);line-height:1.05;margin:0}
+.group-banner-amharic{color:var(--gb-amharic,#8A6D24);font-family:'Noto Sans Ethiopic','Abyssinica SIL',sans-serif;font-weight:700;font-size:clamp(1.2rem,2.4vw,1.6rem);margin-top:.35rem}
+.group-banner-where{color:var(--muted);font-weight:600;margin-top:.35rem}
+.group-banner .lead{font-size:1.05rem;color:#3d4652;margin:.75rem 0 0}
+.group-banner-stripe{position:absolute;left:0;right:0;bottom:0;height:6px;display:flex}
+.group-banner-stripe span{flex:1}
+@media (max-width:767.98px){
+  .group-banner{display:block;min-height:0;padding:200px 0 28px}
+  .group-banner-img{width:100%;height:230px}
+  .group-banner-fade{background:linear-gradient(180deg,transparent 0,transparent 120px,var(--gb-bg,#F5F2EA) 230px)}
+  .group-banner-text{max-width:none}
+}
+/* ---- Launch offer banner (Offer.jsx): big "10% OFF", yellow on green ---- */
+.offer-banner{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;background:#066A55;color:#fff;border-radius:18px;padding:18px 24px;margin:0 auto 1.5rem;max-width:1180px}
+.offer-big{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;line-height:1;letter-spacing:-.01em;color:#FFD84D;font-size:clamp(2.6rem,6vw,3.6rem)}
+.offer-line{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;color:#fff;font-size:clamp(1.15rem,2.4vw,1.5rem)}
+@media (max-width:575.98px){.offer-banner{padding:16px 18px}}
