@@ -134,6 +134,8 @@ class Business {
     }
     UUID getClaimOwnerId() { return claimOwnerId; }
     void requestClaim(UUID owner) { claimOwnerId = owner; }
+    /** A declined claim frees the listing, but only if it is still this owner's pending claim. */
+    void clearClaim(UUID owner) { if (owner != null && owner.equals(claimOwnerId)) claimOwnerId = null; }
     /** Admin approved the claim: the listing now belongs to this owner. */
     void assignOwner(UUID owner) {
         ownerId = owner; claimOwnerId = null; outreachStatus = Outreach.CLAIMED;

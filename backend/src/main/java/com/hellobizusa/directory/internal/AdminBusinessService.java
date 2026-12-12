@@ -2,6 +2,7 @@ package com.hellobizusa.directory.internal;
 
 import com.hellobizusa.shared.ApiErrors;
 import com.hellobizusa.shared.events.Events.BusinessClaimApproved;
+import com.hellobizusa.shared.events.Events.BusinessClaimDeclined;
 import com.hellobizusa.shared.events.Events.BusinessUnpublished;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import java.util.UUID;
@@ -110,9 +111,17 @@ public class AdminBusinessService {
     @ApplicationModuleListener
     void on(BusinessClaimApproved e) {
         repo.findById(e.businessId()).ifPresent(b -> {
+            // Never move a listing away from an owner it already belongs to (e.g. a second, stale claim approved later).
+            if (b.getOwnerId() != null && !b.getOwnerId().equals(e.ownerId())) return;
             b.assignOwner(e.ownerId());
             if (b.isPublished()) events.publishEvent(views.snapshot(b));
         });
+    }
+
+    /** Applied when an admin cancels a claim request: frees the listing so its real owner can claim it. */
+    @ApplicationModuleListener
+    void on(BusinessClaimDeclined e) {
+        repo.findById(e.businessId()).ifPresent(b -> b.clearClaim(e.ownerId()));
     }
 
     private Business find(UUID id) {

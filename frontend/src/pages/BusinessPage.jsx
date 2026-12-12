@@ -29,7 +29,12 @@ function ClaimBox({ business }) {
       <div className="fw-bold"><i className="bi bi-person-check me-1 text-sun" />Is this your business?</div>
       <p className="small text-muted-2 mb-2">Claim it to add photos, a short video, coupons and your website. Our team confirms with you by phone or email.</p>
       {state.done ? <div className="alert alert-success small mb-0">Thanks! Your claim was sent. You can follow it in <Link to="/portal">your portal</Link>.</div>
-        : !user ? <button className="btn btn-sm btn-sun" onClick={() => navigate(`/register?claim=${business.card.id}`)}>Claim this business</button>
+        : !user ? (
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            <button className="btn btn-sm btn-sun" onClick={() => navigate(`/register?claim=${business.card.id}`)}>Claim this business</button>
+            <span className="small">Have an account? <Link to={`/login?next=${encodeURIComponent(`/business/${business.card.id}#claim`)}`}>Sign in</Link></span>
+          </div>
+        )
         : !open ? <button className="btn btn-sm btn-sun" onClick={() => setOpen(true)}>Claim this business</button>
         : (
           <form onSubmit={submit}>

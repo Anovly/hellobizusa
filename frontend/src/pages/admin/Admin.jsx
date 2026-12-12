@@ -305,7 +305,7 @@ function Import() {
       <ErrorBox error={st.error} />
       {result && (
         <div className={`alert mt-3 ${result.errors.length ? 'alert-warning' : 'alert-success'}`}>
-          <div><b>{st.dry ? 'Check result' : 'Imported'}:</b> {result.imported} ready{st.dry ? ' to import' : ''}, {result.skippedDuplicates} duplicates skipped, {result.errors.length} rows with problems.</div>
+          <div><b>{st.dry ? 'Check result' : 'Imported'}:</b> {result.imported} new{st.dry ? ' ready to import' : ''}, {result.updated ?? 0} existing listings {st.dry ? 'to fill in' : 'filled in'}, {result.skippedDuplicates} already complete, {result.errors.length} rows with problems.</div>
           {result.errors.length > 0 && <ul className="small mb-0 mt-2">{result.errors.slice(0, 50).map(e => <li key={e.row}>Row {e.row}: {e.message}</li>)}</ul>}
         </div>
       )}

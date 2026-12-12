@@ -59,14 +59,17 @@ function RateInline({ businessId, onRated }) {
   const [mine, setMine] = useState(0);
   const [hover, setHover] = useState(0);
   const [msg, setMsg] = useState('');
-  useEffect(() => { api(`/api/reviews/${businessId}`).then(s => setMine(s.myStars || 0)).catch(() => {}); }, [businessId]);
+  const [sum, setSum] = useState(null);
+  useEffect(() => { api(`/api/reviews/${businessId}`).then(s => { setSum(s); setMine(s.myStars || 0); }).catch(() => {}); }, [businessId]);
   const rate = async stars => {
     setMsg('');
-    try { const s = await api(`/api/reviews/${businessId}`, { method: 'POST', body: { stars } }); setMine(stars); setMsg('Thanks!'); onRated?.(s); }
+    try { const s = await api(`/api/reviews/${businessId}`, { method: 'POST', body: { stars } }); setSum(s); setMine(stars); setMsg('Thanks!'); onRated?.(s); }
     catch (e) { setMsg(errorText(e)); }
   };
+  const n = sum?.count || 0;
+  const label = `${n} rating${n === 1 ? '' : 's'}`;
   return (
-    <div className="m-rate">
+    <div className="m-rate flex-wrap">
       <span>{mine ? 'Your rating:' : 'Rate:'}</span>
       <span role="radiogroup" aria-label="Your rating" onMouseLeave={() => setHover(0)}>
         {[1, 2, 3, 4, 5].map(i => (
@@ -75,6 +78,13 @@ function RateInline({ businessId, onRated }) {
         ))}
       </span>
       {msg && <span className="small text-muted-2" role="status">{msg}</span>}
+      {sum && n > 0 && (
+        <span className="m-rate-sum small text-muted-2 w-100">
+          {sum.showStars && sum.average != null
+            ? <><strong className="text-body">★ {sum.average.toFixed(1)}</strong> average from {label}</>
+            : <>{label} so far · the average shows after {sum.minToShowStars}</>}
+        </span>
+      )}
     </div>
   );
 }

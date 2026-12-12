@@ -13,6 +13,7 @@ import { FeatureItem } from '../components/InfoTip.jsx';
 import { OfferBanner, OfferPrice } from '../components/Offer.jsx';
 import { OFFER, offerActive, offerCents, withPromo } from '../lib/offer.js';
 import { safeUrl, useTitle } from '../lib/format.js';
+import { CONSULT_BOOKING_URL } from '../config.js';
 
 export function PackageCards({ packages, onStart }) {
   const start = p => onStart ? onStart(p) : navigate(`/website-development?package=${encodeURIComponent(p.code)}#start`);
@@ -319,6 +320,13 @@ export default function WebsiteDev() {
     <>
       <Hero compact eyebrow="Website development" title="A website that brings customers to your door">
         <p className="lead mb-0">Mobile-friendly, fast and ready for Google and AI search. Pick a package, tell us about your business, then pay a 50% down payment to get started.</p>
+        {safeUrl(CONSULT_BOOKING_URL) && (
+          <div className="mt-3 d-flex flex-wrap align-items-center gap-2">
+            <a className="btn btn-sun btn-lg" href={safeUrl(CONSULT_BOOKING_URL)} target="_blank" rel="noopener noreferrer">
+              <i className="bi bi-calendar-check me-2" />Book a free website consultation</a>
+            <span className="small">15 minutes, no cost, no obligation.</span>
+          </div>
+        )}
       </Hero>
       <div className="container py-5">
         <OfferBanner />

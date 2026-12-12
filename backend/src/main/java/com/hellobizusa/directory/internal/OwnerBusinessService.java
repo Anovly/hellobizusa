@@ -62,6 +62,8 @@ public class OwnerBusinessService {
         OwnerView owner = identity.findOwner(ownerId).orElseThrow();
         Business b = repo.findById(businessId).filter(Business::isPublished).orElseThrow(() -> ApiErrors.notFound("Business"));
         if (b.getOwnerId() != null) throw ApiErrors.conflict("This listing already has a verified owner. Contact us if this is a mistake.");
+        if (ownerId.equals(b.getClaimOwnerId())) throw ApiErrors.conflict("You already sent a claim for this listing. You can follow it in your portal.");
+        if (b.getClaimOwnerId() != null) throw ApiErrors.conflict("Someone has already asked to claim this listing and our team is reviewing it. Contact us if this is your business.");
         b.requestClaim(ownerId);
         events.publishEvent(new BusinessClaimRequested(b.getId(), b.getName(), b.getCity(), b.getState(),
             ownerId, owner.email(), owner.fullName(), message));

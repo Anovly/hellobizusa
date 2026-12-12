@@ -74,7 +74,7 @@ export function Register() {
         <div className="col-12"><button className="btn btn-sun w-100" disabled={state.busy}>{state.busy ? 'Creating…' : 'Create account'}</button></div>
         {state.error && <div className="col-12"><ErrorBox error={state.error} /></div>}
       </form>
-      <p className="small mt-3 mb-0">Already have an account? <Link to="/login">Sign in</Link></p>
+      <p className="small mt-3 mb-0">Already have an account? <Link to={claim ? `/login?next=${encodeURIComponent(`/business/${claim}#claim`)}` : plan ? `/login?next=${encodeURIComponent(`/portal/plan?plan=${plan}`)}` : '/login'}>Sign in</Link></p>
     </AuthCard>
   );
 }

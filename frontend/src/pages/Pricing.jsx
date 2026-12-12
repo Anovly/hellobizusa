@@ -7,7 +7,8 @@ import { ErrorBox, Spinner, useLoad } from '../components/Common.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { Link, navigate, useLocation } from '../lib/router.jsx';
-import { useTitle } from '../lib/format.js';
+import { safeUrl, useTitle } from '../lib/format.js';
+import { CONSULT_BOOKING_URL } from '../config.js';
 
 /** Static marketing plans (no checkout yet: "Get started" goes to the contact form). */
 const MARKETING = [
@@ -59,6 +60,14 @@ export default function Pricing() {
         <h1 className="section-title">Start free. Grow when you're ready.</h1>
       </div>
       <OfferBanner />
+      {safeUrl(CONSULT_BOOKING_URL) && (
+        <div className="info-block text-center mb-4">
+          <div className="fw-bold mb-1">Not sure which service fits your business?</div>
+          <p className="small mb-3">Book a free 15-minute call to talk about websites, your directory listing, or digital and AI marketing. No cost, no obligation.</p>
+          <a className="btn btn-sun" href={safeUrl(CONSULT_BOOKING_URL)} target="_blank" rel="noopener noreferrer">
+            <i className="bi bi-calendar-check me-2" />Book a free consultation</a>
+        </div>
+      )}
       <ul className="nav nav-pills justify-content-center mb-4 gap-2" role="tablist">
         <T id="web">Website development</T><T id="list">Directory listing</T><T id="mkt">AI marketing services</T>
       </ul>

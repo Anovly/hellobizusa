@@ -21,3 +21,5 @@ production.env
 *.env.local-backup
 .env.local-backup
 Note.txt
+.wrangler/
+target/

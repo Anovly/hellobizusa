@@ -8,9 +8,12 @@ import PlacePicker from './PlacePicker.jsx';
 export function Brand() {
   const p = usePlace();
   return (
-    <Link to="/" className="navbar-brand brand" aria-label={`Hello${placeName(p.state, p.city)} home`}>
-      Hello<span className="place text-sun">{placeName(p.state, p.city)}</span>
-      <span className="by">by HelloBizUSA</span>
+    <Link to="/" className="navbar-brand brand brand-wrap" aria-label={`Hello${placeName(p.state, p.city)} home`}>
+      <img src="/brand/hb-logo.png" alt="" className="brand-logo" width="48" height="33" />
+      <span>
+        Hello<span className="place text-sun">{placeName(p.state, p.city)}</span>
+        <span className="by">by HelloBizUSA</span>
+      </span>
     </Link>
   );
 }
@@ -147,7 +150,7 @@ export function Footer() {
       <div className="container">
         <div className="row g-4">
           <div className="col-lg-4">
-            <div className="footer-brand">Hello<span className="text-gold">BizUSA</span></div>
+            <div className="footer-brand d-flex align-items-center gap-2"><span className="footer-logo"><img src="/brand/hb-logo.png" alt="" width="40" height="28" /></span>Hello<span className="text-gold">BizUSA</span></div>
             <p className="small mt-2">A friendly directory of real local businesses, with a special place for women-owned, diverse-owned and Habesha-owned businesses.</p>
           </div>
           <div className="col-6 col-lg-2"><h4>Explore</h4><ul className="list-unstyled small">

@@ -43,6 +43,9 @@ public final class Events {
     /** Admin approved a claim from the portal; the directory assigns the listing to the owner. */
     public record BusinessClaimApproved(UUID businessId, UUID ownerId) {}
 
+    /** Admin cancelled (declined) a claim request; the directory frees the listing for other claims. */
+    public record BusinessClaimDeclined(UUID businessId, UUID ownerId) {}
+
     /** An owner asked to move to another plan. Admin approves it after payment (or Stripe webhook later). */
     public record PlanChangeRequested(UUID ownerId, String ownerEmail, String ownerName, String fromPlan, String toPlan, String paymentUrl) {}
 

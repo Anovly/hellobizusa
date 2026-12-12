@@ -109,7 +109,10 @@ public class RequestService implements com.hellobizusa.requests.RequestsApi {
         ServiceRequest r = find(id);
         ServiceRequest.Status s = ServiceRequest.Status.valueOf(status);
         if (s == ServiceRequest.Status.COMPLETED) return adminComplete(id, adminName, note, null);
+        boolean wasOpen = r.isOpen();
         r.setStatus(s);
+        if (s == ServiceRequest.Status.CANCELLED && wasOpen && r.getType() == ServiceRequest.Type.CLAIM && r.getSubjectId() != null)
+            events.publishEvent(new BusinessClaimDeclined(r.getSubjectId(), r.getOwnerId()));
         String msg = "Status changed to " + label(s) + (note == null || note.isBlank() ? "" : ": " + note.strip());
         r.addMessage(RequestMessage.Author.ADMIN, adminName, msg, null);
         notifyChange(r, msg, null, true, false);

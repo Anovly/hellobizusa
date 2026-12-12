@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import Hero from '../components/Hero.jsx';
+import GroupBanner from '../components/GroupBanner.jsx';
+import { GROUP_BANNERS } from '../data/groupBanners.js';
 import BusinessCard from '../components/BusinessCard.jsx';
 import { Empty, ErrorBox, Pager, Spinner, pageTotal } from '../components/Common.jsx';
 import { Link, navigate, useLocation } from '../lib/router.jsx';
@@ -78,30 +80,42 @@ export default function Directory({ params }) {
   const chipValue = dir === 'diverse' ? minority : topic;
 
   const holiday = isHoliday();
+  const banner = dir === 'diverse' ? GROUP_BANNERS[minority] : null;   // picture header for some groups
+  const searchBox = (
+    <>
+      <form className="search-card one-line mb-3" role="search" onSubmit={e => { e.preventDefault(); go({ q: text }); }}>
+        <div className="row g-0">
+          <div className="q"><div className="input-group"><span className="input-group-text border-0"><i className="bi bi-search" /></span>
+            <input className="form-control" type="search" placeholder="Name, food, service…" aria-label="Search in this directory" value={text} onChange={e => setText(e.target.value)} /></div></div>
+          <div className="divider hide-sm">
+            <select className="form-select" aria-label="Category" value={category} onChange={e => go({ category: e.target.value })}>
+              <option value="">All categories</option>
+              {(catalog?.categories || []).map(c => <option key={c} value={c}>{c}{counts[c] ? ` (${counts[c]})` : ''}</option>)}
+            </select>
+          </div>
+          <div className="go"><button className="btn btn-sun">Search</button></div>
+        </div>
+      </form>
+      {chips && (
+        <div className="chip-row" aria-label="Filter">
+          <button className={!chipValue ? 'on' : ''} aria-pressed={!chipValue} onClick={() => go({ [chipKey]: '' })}>All</button>
+          {chips.map(c => <button key={c} className={chipValue === c ? 'on' : ''} aria-pressed={chipValue === c} onClick={() => go({ [chipKey]: c })}>{SHORT[c] || c}</button>)}
+        </div>
+      )}
+    </>
+  );
   return (
     <>
-      <Hero compact plain light={holiday} decor={holiday ? <HolidayCityDecor /> : null} eyebrow={meta.title} title={<>{meta.title} in {where}</>}>
-        <p className="lead mb-4">{meta.text}</p>
-        <form className="search-card one-line mb-3" role="search" onSubmit={e => { e.preventDefault(); go({ q: text }); }}>
-          <div className="row g-0">
-            <div className="q"><div className="input-group"><span className="input-group-text border-0"><i className="bi bi-search" /></span>
-              <input className="form-control" type="search" placeholder="Name, food, service…" aria-label="Search in this directory" value={text} onChange={e => setText(e.target.value)} /></div></div>
-            <div className="divider hide-sm">
-              <select className="form-select" aria-label="Category" value={category} onChange={e => go({ category: e.target.value })}>
-                <option value="">All categories</option>
-                {(catalog?.categories || []).map(c => <option key={c} value={c}>{c}{counts[c] ? ` (${counts[c]})` : ''}</option>)}
-              </select>
-            </div>
-            <div className="go"><button className="btn btn-sun">Search</button></div>
-          </div>
-        </form>
-        {chips && (
-          <div className="chip-row" aria-label="Filter">
-            <button className={!chipValue ? 'on' : ''} aria-pressed={!chipValue} onClick={() => go({ [chipKey]: '' })}>All</button>
-            {chips.map(c => <button key={c} className={chipValue === c ? 'on' : ''} aria-pressed={chipValue === c} onClick={() => go({ [chipKey]: c })}>{SHORT[c] || c}</button>)}
-          </div>
-        )}
-      </Hero>
+      {banner ? (
+        <GroupBanner banner={banner} where={where}>
+          {searchBox}
+        </GroupBanner>
+      ) : (
+        <Hero compact plain light={holiday} decor={holiday ? <HolidayCityDecor /> : null} eyebrow={meta.title} title={<>{meta.title} in {where}</>}>
+          <p className="lead mb-4">{meta.text}</p>
+          {searchBox}
+        </Hero>
+      )}
       <div className="container py-4">
         <nav className="d-flex flex-wrap gap-2 mb-3" aria-label="Directories">
           {Object.entries(DIRS).filter(([k]) => k !== 'online' || dir === 'online').map(([k, d]) => k === 'diverse' ? (   /* Online coaching hidden from the menu for now */

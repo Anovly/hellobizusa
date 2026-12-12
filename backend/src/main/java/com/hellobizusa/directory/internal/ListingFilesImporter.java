@@ -77,7 +77,7 @@ class ListingFilesImporter implements ApplicationRunner {
                 ON CONFLICT (file_name) DO UPDATE SET checksum = EXCLUDED.checksum, imported = EXCLUDED.imported,
                     skipped = EXCLUDED.skipped, errors = EXCLUDED.errors, imported_at = now()""")
                 .params(name, checksum, r.imported(), r.skippedDuplicates(), r.errors().size()).update();
-            log.info("Listing file {}: {} imported, {} duplicates skipped, {} rows with problems", name, r.imported(), r.skippedDuplicates(), r.errors().size());
+            log.info("Listing file {}: {} imported, {} existing filled in, {} duplicates skipped, {} rows with problems", name, r.imported(), r.updated(), r.skippedDuplicates(), r.errors().size());
             r.errors().forEach(e -> log.warn("Listing file {} row {}: {}", name, e.row(), e.message()));
         }
     }

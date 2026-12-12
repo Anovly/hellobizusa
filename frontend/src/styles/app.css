@@ -70,6 +70,11 @@ a{color:var(--sun-dark)}
 .brand .dot{color:var(--sun)}
 .brand .by{display:block;font-size:.58rem;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:#8a8190;margin-top:-4px}
 .brand .place{transition:color .3s}
+.brand-wrap{display:inline-flex;align-items:center;gap:.6rem}
+.brand-logo{height:40px;width:auto;flex-shrink:0}
+@media (max-width:575.98px){.brand-logo{height:32px}}
+.footer-logo{display:inline-flex;background:#fff;border-radius:10px;padding:4px 6px}
+.footer-logo img{height:28px;width:auto}
 .state-hero .hello{font-family:'Plus Jakarta Sans';font-weight:800;font-size:clamp(1.6rem,3.2vw,2.4rem);line-height:1.05}
 .state-hero .hello .place{color:var(--gold)}
 .nav-search{max-width:460px}
